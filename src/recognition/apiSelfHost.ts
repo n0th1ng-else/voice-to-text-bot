@@ -4,10 +4,10 @@ import { APIVoiceConverterError } from "./apiSelfHostError.js";
 import { convertLanguageCodeToISO } from "./common.js";
 import { TimeMeasure } from "../common/timer.js";
 import { API_TIMEOUT_MS } from "../const.js";
-import { trackRecognitionTime } from "../monitoring/newrelic.js";
+import { trackRecognitionTimeout, trackRecognitionTime } from "../monitoring/newrelic.js";
 import { Logger } from "../logger/index.js";
 import { getResponseErrorData } from "../server/error.js";
-import { unknownHasMessage, unknownHasText } from "../common/unknown.js";
+import { isTimeoutError, unknownHasMessage, unknownHasText } from "../common/unknown.js";
 
 const logger = new Logger("self-api-recognition");
 
@@ -88,6 +88,10 @@ export class ApiSelfHost extends APIVoiceConverter<ApiResponse> {
 
       return recognition.text;
     } catch (err) {
+      if (isTimeoutError(err)) {
+        trackRecognitionTimeout("API_SELF");
+      }
+
       if (err instanceof APIVoiceConverterError) {
         throw err;
       }
