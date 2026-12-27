@@ -2,7 +2,7 @@ import { resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
 import { type Agent as RequestAgent } from "supertest";
-import { type Scope as NockScope } from "nock";
+import type nock from "nock";
 import querystring from "query-string";
 import { type TelegramBotModel } from "../../src/telegram/bot.js";
 import {
@@ -26,7 +26,72 @@ import { asChatId__test, asMessageId__test, asUpdateId__test } from "../../src/t
 
 const text = getTranslator();
 
+type NockScope = nock.Scope;
+
 const makeTelegramResponse = <D>(result?: D, ok = true) => JSON.stringify({ ok, result });
+
+// nock@15 passes a WHATWG Request to reply callbacks instead of the (uri, body) pair.
+// The application sends JSON bodies, but keep the form-encoded fallback for robustness.
+// The caller declares the expected body shape via the generic parameter.
+const parseUntypedBody = <T>(rawBody: string): T => {
+  try {
+    return JSON.parse(rawBody) as T;
+  } catch {
+    return querystring.parse(rawBody) as T;
+  }
+};
+
+const parseRequestBody = async <T>(request: Request): Promise<T> => {
+  const rawBody = await request.text();
+  return parseUntypedBody<T>(rawBody || "{}");
+};
+
+// Request body shapes the application sends to the Telegram Bot API.
+type TgInlineKeyboardButtonDto = {
+  text: string;
+  url: string;
+  callback_data: string;
+};
+
+type TgReplyMarkupDto = {
+  inline_keyboard: TgInlineKeyboardButtonDto[][];
+};
+
+type TgSetCommandsBody = {
+  commands: { command: string; description: string }[];
+};
+
+type TgSetWebHookBody = {
+  url: string;
+};
+
+type TgSendMessageBody = {
+  chat_id: ChatId;
+  text: string;
+  reply_markup: TgReplyMarkupDto;
+};
+
+type TgEditMessageBody = {
+  chat_id: ChatId;
+  text: string;
+  message_id: number;
+  reply_markup: TgReplyMarkupDto;
+};
+
+type TgGetFileBody = {
+  file_id: string;
+};
+
+type TgSendInvoiceBody = {
+  chat_id: ChatId;
+  currency: string;
+  provider_token: string;
+  start_parameter: string;
+  payload: string;
+  title: string;
+  description: string;
+  prices: { amount: number; label: string }[];
+};
 
 const makeSampleTelegramMessageResponse = (chatId: unknown, messageId?: unknown): TgMessage => {
   const msgId = messageId ?? 124235;
@@ -77,8 +142,8 @@ export const sendTelegramCallbackMessage = (
 };
 
 export const mockTgSetCommands = (host: NockScope): void => {
-  host.post("/bottelegram-api-token/setMyCommands").reply(200, (uri, body) => {
-    const answer = typeof body === "string" ? querystring.parse(body) : body;
+  host.post("/bottelegram-api-token/setMyCommands").reply(200, async (request: Request) => {
+    const answer = await parseRequestBody<TgSetCommandsBody>(request);
     expect(answer.commands).toBeDefined();
     const commands = answer.commands;
 
@@ -94,8 +159,8 @@ export const mockTgSetCommands = (host: NockScope): void => {
 };
 
 export const mockTgSetWebHook = (host: NockScope, hookUrl: string): void => {
-  host.post("/bottelegram-api-token/setWebHook").reply(200, (uri, body) => {
-    const answer = typeof body === "string" ? querystring.parse(body) : body;
+  host.post("/bottelegram-api-token/setWebHook").reply(200, async (request: Request) => {
+    const answer = await parseRequestBody<TgSetWebHookBody>(request);
     expect(answer.url).toBe(hookUrl);
     return makeTelegramResponse(true);
   });
@@ -130,8 +195,8 @@ export const mockTgReceiveRawMessage = (
   message: string,
 ): Promise<void> => {
   return new Promise((resolve) => {
-    host.post("/bottelegram-api-token/sendMessage").reply(200, (uri, body) => {
-      const answer = typeof body === "string" ? querystring.parse(body) : body;
+    host.post("/bottelegram-api-token/sendMessage").reply(200, async (request: Request) => {
+      const answer = await parseRequestBody<TgSendMessageBody>(request);
       expect(answer.chat_id).toBe(chatId);
       expect(answer.text).toBe(message);
       resolve();
@@ -148,17 +213,8 @@ export const mockTgReceiveMessage = (
   expectedMarkup: TelegramMessageMetaItem[][] = [],
 ): Promise<string> => {
   return new Promise<string>((resolve) => {
-    host.post("/bottelegram-api-token/sendMessage").reply(200, (_uri, body) => {
-      const answer: Record<
-        string,
-        {
-          inline_keyboard: {
-            text: string;
-            url: string;
-            callback_data: string;
-          }[][];
-        }
-      > = typeof body === "string" ? querystring.parse(body) : body;
+    host.post("/bottelegram-api-token/sendMessage").reply(200, async (request: Request) => {
+      const answer = await parseRequestBody<TgSendMessageBody>(request);
       expect(answer.chat_id).toBe(chatId);
       const [textKey, textParams] = Array.isArray(textId) ? textId : [textId];
       expect(answer.text).toBe(text.t(textKey, lang, textParams));
@@ -222,8 +278,8 @@ export const mockTgGetFileUrl = (host: NockScope, fileId: string): void => {
   const pathToFile = `super/path/to/file/${fileId}`;
   const fullPathToFile = `/file/bottelegram-api-token/${pathToFile}`;
 
-  host.post("/bottelegram-api-token/getFile").reply(200, (uri, body) => {
-    const answer = typeof body === "string" ? querystring.parse(body) : body;
+  host.post("/bottelegram-api-token/getFile").reply(200, async (request: Request) => {
+    const answer = await parseRequestBody<TgGetFileBody>(request);
     expect(answer.file_id).toBe(fileId);
     return JSON.stringify({
       ok: true,
@@ -248,17 +304,8 @@ export const mockTgReceiveCallbackMessage = (
   expectedMarkup: TelegramMessageMetaItem[][] = [],
 ): Promise<void> => {
   return new Promise((resolve) => {
-    host.post("/bottelegram-api-token/editMessageText").reply(200, (uri, body) => {
-      const answer: Record<
-        string,
-        {
-          inline_keyboard: {
-            text: string;
-            url: string;
-            callback_data: string;
-          }[][];
-        }
-      > = typeof body === "string" ? querystring.parse(body) : body;
+    host.post("/bottelegram-api-token/editMessageText").reply(200, async (request: Request) => {
+      const answer = await parseRequestBody<TgEditMessageBody>(request);
       expect(answer.chat_id).toBe(chatId);
       expect(answer.text).toBe(text.t(textId, langId));
       expect(answer.message_id).toBe(messageId);
@@ -318,8 +365,8 @@ export const mockTgReceiveInvoiceMessage = (
   price: number,
 ): Promise<void> => {
   return new Promise((resolve) => {
-    host.post("/bottelegram-api-token/sendInvoice").reply(200, (uri, body) => {
-      const answer = typeof body === "string" ? querystring.parse(body) : body;
+    host.post("/bottelegram-api-token/sendInvoice").reply(200, async (request: Request) => {
+      const answer = await parseRequestBody<TgSendInvoiceBody>(request);
 
       expect(answer.chat_id).toBe(chatId);
       expect(answer.currency).toBe("EUR");
