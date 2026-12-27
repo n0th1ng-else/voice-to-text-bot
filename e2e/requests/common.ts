@@ -3,12 +3,13 @@ import nock from "nock";
 export const trackNotMatchedRoutes = () => {
   let notMatchedRoutes: string[] = [];
   nock.emitter.on("no match", (req) => {
-    if (req.path.startsWith("/bot/message/")) {
+    const path = new URL(req.url).pathname;
+    if (path.startsWith("/bot/message/")) {
       // ignore the request we send from the test into application
       return;
     }
 
-    notMatchedRoutes.push(req.path);
+    notMatchedRoutes.push(path);
   });
 
   return (): boolean => {

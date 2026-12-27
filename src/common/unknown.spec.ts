@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { fetchPropFromUnknown, unknownHasMessage, unknownHasText } from "./unknown.js";
+import {
+  fetchPropFromUnknown,
+  isTimeoutError,
+  unknownHasMessage,
+  unknownHasText,
+} from "./unknown.js";
 
 describe("unknown", () => {
   it.each([
@@ -39,4 +44,21 @@ describe("unknown", () => {
       expect(fetchPropFromUnknown(input, "message", expectedDefault)).toEqual(expectedDefault);
     },
   );
+
+  it.each([
+    [new Error("test"), false],
+    [null, false],
+    ["TimeoutError", false],
+    [{ name: "OtherError" }, false],
+    [{ name: "TimeoutError" }, true],
+    [new DOMException("The operation timed out", "TimeoutError"), true],
+    [new Error("wrapper", { cause: new DOMException("timed out", "TimeoutError") }), true],
+    [
+      new Error("wrapper", { cause: new Error("inner", { cause: { name: "TimeoutError" } }) }),
+      true,
+    ],
+    [new Error("wrapper", { cause: new Error("inner") }), false],
+  ])("isTimeoutError %s is %s", (input, expected) => {
+    expect(isTimeoutError(input)).toEqual(expected);
+  });
 });

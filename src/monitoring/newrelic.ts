@@ -45,6 +45,10 @@ export const trackRecognitionTime = (
   return ratioPerSec;
 };
 
+export const trackRecognitionTimeout = (provider: VoiceConverterProvider): void => {
+  newrelic.incrementMetric(`VoiceRecognitionProviders/${formatMetric(provider)}/Timeouts`);
+};
+
 export const trackFullRecognitionTime = (durationMSec: number): void => {
   const metricName = "VoiceRecognition/RecognitionTimeMs";
   newrelic.recordMetric(metricName, durationMSec);

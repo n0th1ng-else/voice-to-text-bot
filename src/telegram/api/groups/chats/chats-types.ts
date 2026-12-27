@@ -81,4 +81,4 @@ export const TgChatSchema = z
 
 export const TgLeaveChatSchema = z.boolean().describe("Telegram leave chat schema");
 
-export type TgLeaveChatSchema = z.infer<typeof TgLeaveChatSchema>;
+export type TgLeaveChatType = z.infer<typeof TgLeaveChatSchema>;

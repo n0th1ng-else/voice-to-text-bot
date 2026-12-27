@@ -18,6 +18,10 @@ export default defineConfig({
     },
     globalSetup: "./vitest.setup.ts",
     environment: "node",
+    // vitest@5 clears mock call history before each test by default.
+    // The suite relies on the vitest@4 behavior (e.g. singleton initialization
+    // counts accumulated across tests), so keep the previous semantics.
+    clearMocks: false,
     env: {
       NEW_RELIC_ENABLED: "false",
     },

@@ -9,7 +9,7 @@ import { type BotCommandDto, type TgWebHook } from "./groups/updates/updates-typ
 import {
   type TgFile,
   type TgInlineKeyboardButton,
-  type TgLeaveChatSchema,
+  type TgLeaveChatType,
 } from "./groups/chats/chats-types.js";
 import { type TgInvoice } from "./groups/payments/payments-types.js";
 import { asChatId__test, asFileId__test, asMessageId__test } from "../../testUtils/types.js";
@@ -342,7 +342,7 @@ describe("[telegram api client]", () => {
             };
             expect(body.chat_id).toBe(testChatId);
             return Promise.resolve(
-              new Response(getApiResponse<TgLeaveChatSchema>(true, true), { status: 200 }),
+              new Response(getApiResponse<TgLeaveChatType>(true, true), { status: 200 }),
             );
           });
 
