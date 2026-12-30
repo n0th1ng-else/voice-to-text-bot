@@ -39,8 +39,17 @@ export class TelegramBotModel {
     useMTProto: boolean,
     converters: VoiceConverters,
     stat: ReturnType<typeof getDb>,
+    threadId = 0,
   ): Promise<TelegramBotModel> {
-    const api = new TelegramBotModel(apiToken, appId, appHash, useMTProto, converters, stat);
+    const api = new TelegramBotModel(
+      apiToken,
+      appId,
+      appHash,
+      useMTProto,
+      converters,
+      stat,
+      threadId,
+    );
     try {
       await api.init();
     } catch (err) {
@@ -56,6 +65,7 @@ export class TelegramBotModel {
     useMTProto: boolean,
     converters: VoiceConverters,
     stat: ReturnType<typeof getDb>,
+    threadId = 0,
   ) {
     this.token = apiToken;
 
@@ -63,7 +73,7 @@ export class TelegramBotModel {
       logger.info("MTProto client enabled");
     }
 
-    this.bot = new TelegramApi(this.token, appId, appHash, useMTProto);
+    this.bot = new TelegramApi(this.token, appId, appHash, useMTProto, threadId);
     const reflector = initTgReflector({
       leaveChat: (chatId) => this.bot.chats.leaveChat(chatId),
     });
