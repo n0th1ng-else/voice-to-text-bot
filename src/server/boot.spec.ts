@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { prepareInstance } from "./boot.js";
 
 const { factorySpy, getDbSpy, setThreadIdSpy } = vi.hoisted(() => ({
   factorySpy: vi.fn(),
@@ -70,8 +71,6 @@ vi.mock("../telegram/bot.js", () => ({
     }),
   },
 }));
-
-import { prepareInstance } from "./boot.js";
 
 describe("[boot]", () => {
   it("passes threadId to TelegramBotModel.factory when preparing an instance", async () => {

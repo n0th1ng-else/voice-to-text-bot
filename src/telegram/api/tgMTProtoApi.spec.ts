@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getMTProtoApi } from "./tgMTProtoApi.js";
+import { TelegramApi } from "./tgapi.js";
+import { TelegramBotModel } from "../bot.js";
+import type { VoiceConverters } from "../../recognition/types.js";
+import type { getDb } from "../../db/index.js";
 
 const { telegramClientOptions, startMock, destroyMock } = vi.hoisted(() => ({
   telegramClientOptions: [] as { storage?: string }[],
@@ -19,12 +24,6 @@ vi.mock("@mtcute/node", () => ({
 }));
 
 vi.mock("../../logger/index");
-
-import { getMTProtoApi } from "./tgMTProtoApi.js";
-import { TelegramApi } from "./tgapi.js";
-import { TelegramBotModel } from "../bot.js";
-import type { VoiceConverters } from "../../recognition/types.js";
-import type { getDb } from "../../db/index.js";
 
 describe("[tgMTProtoApi]", () => {
   beforeEach(() => {
