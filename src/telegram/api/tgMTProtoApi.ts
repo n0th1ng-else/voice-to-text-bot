@@ -11,12 +11,17 @@ export type TgProto = {
 };
 
 // https://my.telegram.org/apps
-export const getMTProtoApi = (appId: number, appHash: string, apiToken: string): TgProto => {
+export const getMTProtoApi = (
+  appId: number,
+  appHash: string,
+  apiToken: string,
+  threadId = 0,
+): TgProto => {
   let isInitialized = false;
   const client = new TelegramClient({
     apiId: appId,
     apiHash: appHash,
-    storage: "file-temp/client.session",
+    storage: `file-temp/client-${threadId}.session`,
     disableUpdates: true,
   });
 

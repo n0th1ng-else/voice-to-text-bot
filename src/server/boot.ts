@@ -75,6 +75,7 @@ export const prepareInstance = async (threadId: number): Promise<BotServerModel>
     envy.useMTProto,
     converters,
     db,
+    threadId,
   );
 
   bot.setAuthor(envy.authorTelegramAccount);
